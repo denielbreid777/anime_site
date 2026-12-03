@@ -1,0 +1,65 @@
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+
+from app.models.cart import CartItem
+from app.models.order import Order, OrderStatus
+from app.models.order_item import OrderItem
+from app.models.product import Product
+
+
+# Замовлення разом з товарами (тільки своє)
+async def get_order_by_id(order_id: int, user_id: int, db: AsyncSession):
+    res_order = (await db.execute(
+        select(Order)
+        .options(selectinload(Order.items).selectinload(OrderItem.product))
+        .where(Order.id == order_id, Order.user_id == user_id)
+    )).scalar_one_or_none()
+    return res_order
+
+
+# Оформлення замовлення з кошика.
+# Все за один commit: якщо щось не так - не зберігається нічого
+async def create_order(user_id: int, db: AsyncSession):
+    cart_items = (await db.execute(
+        select(CartItem).where(CartItem.user_id == user_id)
+    )).scalars().all()
+
+    if not cart_items:
+        return None, "Cart is empty"
+
+    # Блокуємо товари поки оформлюємо (with_for_update),
+    # щоб два юзери одночасно не купили останню фігурку
+    product_ids = [item.product_id for item in cart_items]
+    products = (await db.execute(
+        select(Product).where(Product.id.in_(product_ids)).with_for_update()
+    )).scalars().all()
+    products_by_id = {product.id: product for product in products}
+
+    # Спочатку все перевіряємо, потім вже міняємо
+    total_price = 0
+    for item in cart_items:
+        product = products_by_id.get(item.product_id)
+        if not product or not product.is_active:
+            return None, f"Product {item.product_id} is not available"
+        if product.stock < item.quantity:
+            return None, f"Not enough stock for '{product.name}'"
+        total_price += product.price * item.quantity
+
+    created_order = Order(user_id=user_id, status=OrderStatus.pending, total_price=total_price)
+    db.add(created_order)
+    await db.flush()  # щоб отримати created_order.id до commit
+
+    for item in cart_items:
+        product = products_by_id[item.product_id]
+        db.add(OrderItem(
+            order_id=created_order.id,
+            product_id=product.id,
+            quantity=item.quantity,
+            price=product.price,  # копіюємо ціну
+        ))
+        product.stock -= item.quantity
+        await db.delete(item)  # чистимо кошик
+
+    await db.commit()
+    return await get_order_by_id(created_order.id, user_id, db), None
