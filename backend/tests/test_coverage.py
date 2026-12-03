@@ -30,7 +30,7 @@ async def test_get_admin_user_none_user():
         await get_admin_user(user=None)
         assert False, "Should have raised HTTPException"
     except HTTPException as e:
-        assert e.status_code == 403
+        assert e.status_code == 401  # без юзера (поганий токен) - 401
 
 
 @pytest.mark.asyncio
