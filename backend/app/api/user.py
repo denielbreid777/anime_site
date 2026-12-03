@@ -28,7 +28,6 @@ async def registration_route(user: UserRegistr, db: AsyncSession = Depends(get_d
     try:
         print("start registration")
         token = await registration(user, db)
-        print("token",token)
         if not token:
             print("token is None")
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="User with this username or email already exists")

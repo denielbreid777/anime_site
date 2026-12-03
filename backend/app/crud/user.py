@@ -19,9 +19,7 @@ async def registration(user: UserRegistr, db: AsyncSession):
 
         print("user does not exist, creating new user")
         raw_password = user.password.get_secret_value()
-        print("raw password", raw_password)
         hashed_password = get_password_hash(raw_password)
-        print("hashed password", hashed_password)
 
         new_user = User(
             username=user.username,
@@ -39,7 +37,6 @@ async def registration(user: UserRegistr, db: AsyncSession):
         print("user refreshed")
 
         token = create_token(new_user.id)
-        print("token created", token)
 
         return token
     except Exception as e:
