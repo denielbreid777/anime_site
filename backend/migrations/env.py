@@ -19,6 +19,9 @@ from app.models.anime import Anime
 from app.models.post import Post
 from app.models.comment import Comment
 from app.models.product import Product
+from app.models.cart import CartItem
+from app.models.order import Order
+from app.models.order_item import OrderItem
 from pathlib import Path
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
