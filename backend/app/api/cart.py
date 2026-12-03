@@ -10,7 +10,13 @@ from app.crud import cart as crud
 router = APIRouter(prefix="/cart", tags=["Cart"])
 
 
-@router.get("", response_model=CartResponse, status_code=status.HTTP_200_OK)
+# Мій кошик + загальна кількість і сума
+@router.get("",
+            response_model=CartResponse,
+            status_code=status.HTTP_200_OK,
+            responses={
+                status.HTTP_401_UNAUTHORIZED: {"description": "Token is required"}
+            })
 async def get_cart(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     try:
         cart_items = await crud.get_user_cart(user.id, db)
@@ -44,7 +50,16 @@ async def get_cart(user: User = Depends(get_current_user), db: AsyncSession = De
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Database error")
 
 
-@router.post("", response_model=CartItemWithProduct, status_code=status.HTTP_201_CREATED)
+# Додати товар в кошик (якщо вже є - збільшуємо кількість)
+@router.post("",
+             response_model=CartItemWithProduct,
+             status_code=status.HTTP_201_CREATED,
+             responses={
+                 status.HTTP_400_BAD_REQUEST: {"description": "Not enough stock"},
+                 status.HTTP_401_UNAUTHORIZED: {"description": "Token is required"},
+                 status.HTTP_404_NOT_FOUND: {"description": "Product not found"},
+                 status.HTTP_422_UNPROCESSABLE_CONTENT: {"description": "Data validation error"}
+             })
 async def add_to_cart(item: CartItemCreate, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     try:
         cart_item, error = await crud.add_to_cart(user.id, item, db)
@@ -71,7 +86,16 @@ async def add_to_cart(item: CartItemCreate, user: User = Depends(get_current_use
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Database error")
 
 
-@router.patch("/{item_id}", response_model=CartItemWithProduct, status_code=status.HTTP_200_OK)
+# Змінити кількість
+@router.patch("/{item_id}",
+              response_model=CartItemWithProduct,
+              status_code=status.HTTP_200_OK,
+              responses={
+                  status.HTTP_400_BAD_REQUEST: {"description": "Not enough stock"},
+                  status.HTTP_401_UNAUTHORIZED: {"description": "Token is required"},
+                  status.HTTP_404_NOT_FOUND: {"description": "Cart item not found"},
+                  status.HTTP_422_UNPROCESSABLE_CONTENT: {"description": "Data validation error"}
+              })
 async def update_cart_item(item_id: int, item: CartItemUpdate, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     try:
         cart_item, error = await crud.update_cart_item(item_id, user.id, item, db)
@@ -97,7 +121,13 @@ async def update_cart_item(item_id: int, item: CartItemUpdate, user: User = Depe
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Database error")
 
 
-@router.delete("/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
+# Прибрати товар з кошика
+@router.delete("/{item_id}",
+               status_code=status.HTTP_204_NO_CONTENT,
+               responses={
+                   status.HTTP_401_UNAUTHORIZED: {"description": "Token is required"},
+                   status.HTTP_404_NOT_FOUND: {"description": "Cart item not found"}
+               })
 async def delete_cart_item(item_id: int, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     try:
         cart_item = await crud.delete_cart_item(item_id, user.id, db)
