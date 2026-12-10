@@ -63,3 +63,33 @@ async def create_order(user_id: int, db: AsyncSession):
 
     await db.commit()
     return await get_order_by_id(created_order.id, user_id, db), None
+
+
+# Всі мої замовлення, нові зверху
+async def get_user_orders(user_id: int, db: AsyncSession):
+    res_orders = (await db.execute(
+        select(Order)
+        .options(selectinload(Order.items).selectinload(OrderItem.product))
+        .where(Order.user_id == user_id)
+        .order_by(Order.created_at.desc(), Order.id.desc())
+    )).scalars().all()
+    return res_orders
+
+
+# Скасування - тільки поки pending. Товар повертаємо на склад
+async def cancel_order(order_id: int, user_id: int, db: AsyncSession):
+    finded_order = await get_order_by_id(order_id, user_id, db)
+
+    if not finded_order:
+        return None, None
+
+    if finded_order.status != OrderStatus.pending:
+        return None, "Only pending order can be cancelled"
+
+    for item in finded_order.items:
+        if item.product:
+            item.product.stock += item.quantity
+
+    finded_order.status = OrderStatus.cancelled
+    await db.commit()
+    return await get_order_by_id(order_id, user_id, db), None
