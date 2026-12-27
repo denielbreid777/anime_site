@@ -51,3 +51,8 @@ class UserLogin(UserBase):
     username: str
     password: SecretStr = Field(max_length=30)
 
+
+
+# Адмін робить юзера адміном або забирає права
+class UserAdminUpdate(BaseModel):
+    is_admin: bool

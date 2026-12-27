@@ -77,3 +77,14 @@ async def del_product_by_id(product_id: int, db: AsyncSession):
     await db.commit()
     await db.refresh(product)
     return product
+
+
+# Для адміна - всі товари, і сховані теж (щоб можна було повернути)
+async def get_all_products(db: AsyncSession, is_active: bool | None = None):
+    query = select(Product)
+
+    if is_active is not None:
+        query = query.where(Product.is_active == is_active)
+
+    res_products = (await db.execute(query.order_by(Product.created_at.desc(), Product.id.desc()))).scalars().all()
+    return res_products

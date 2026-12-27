@@ -63,3 +63,22 @@ async def login(user: UserLogin, db: AsyncSession):
     except Exception as e:
         raise Exception(f"Database error: {str(e)}")
 
+
+
+# ---------- Адмін ----------
+
+async def get_users(db: AsyncSession):
+    res_users = (await db.execute(select(User).order_by(User.id))).scalars().all()
+    return res_users
+
+
+async def set_user_admin(user_id: int, is_admin: bool, db: AsyncSession):
+    finded_user = (await db.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
+
+    if not finded_user:
+        return None
+
+    finded_user.is_admin = is_admin
+    await db.commit()
+    await db.refresh(finded_user)
+    return finded_user

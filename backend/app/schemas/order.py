@@ -18,3 +18,12 @@ class OrderResponse(BaseModel):
     total_price: int
     created_at: datetime
     items: list[OrderItemResponse]
+
+
+# Адмін бачить ще чиє це замовлення
+class AdminOrderResponse(OrderResponse):
+    user_id: int
+
+
+class OrderStatusUpdate(BaseModel):
+    status: OrderStatus
