@@ -80,3 +80,43 @@ export interface ProductUpdate {
   anime_id?: number;
   is_active?: boolean;
 }
+
+// Cart
+export interface CartItem {
+  id: number;
+  product_id: number;
+  quantity: number;
+  product_name: string;
+  product_price: number;
+  product_image_url: string | null;
+  product_stock: number;
+}
+
+export interface Cart {
+  items: CartItem[];
+  total_quantity: number;
+  total_price: number;
+}
+
+// Orders
+export type OrderStatus = 'pending' | 'paid' | 'shipped' | 'delivered' | 'cancelled';
+
+export interface OrderItem {
+  id: number;
+  product_id: number | null;
+  product_name: string | null;
+  quantity: number;
+  price: number;
+}
+
+export interface Order {
+  id: number;
+  status: OrderStatus;
+  total_price: number;
+  created_at: string;
+  items: OrderItem[];
+}
+
+export interface AdminOrder extends Order {
+  user_id: number;
+}

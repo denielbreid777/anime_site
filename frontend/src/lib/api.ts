@@ -306,3 +306,133 @@ export async function deleteProduct(id: number): Promise<Response> {
   });
   return response;
 }
+
+// Cart endpoints
+export async function getCart(): Promise<Response> {
+  const response = await fetch(`${API_BASE_URL}/cart`, {
+    headers: getAuthHeaders(),
+  });
+  return response;
+}
+
+export async function addToCart(data: { product_id: number; quantity: number }): Promise<Response> {
+  const response = await fetch(`${API_BASE_URL}/cart`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...getAuthHeaders(),
+    },
+    body: JSON.stringify(data),
+  });
+  return response;
+}
+
+export async function updateCartItem(itemId: number, data: { quantity: number }): Promise<Response> {
+  const response = await fetch(`${API_BASE_URL}/cart/${itemId}`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      ...getAuthHeaders(),
+    },
+    body: JSON.stringify(data),
+  });
+  return response;
+}
+
+export async function deleteCartItem(itemId: number): Promise<Response> {
+  const response = await fetch(`${API_BASE_URL}/cart/${itemId}`, {
+    method: 'DELETE',
+    headers: getAuthHeaders(),
+  });
+  return response;
+}
+
+// Orders endpoints
+export async function createOrder(): Promise<Response> {
+  const response = await fetch(`${API_BASE_URL}/orders`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+  });
+  return response;
+}
+
+export async function getOrders(): Promise<Response> {
+  const response = await fetch(`${API_BASE_URL}/orders`, {
+    headers: getAuthHeaders(),
+  });
+  return response;
+}
+
+export async function getOrder(id: number): Promise<Response> {
+  const response = await fetch(`${API_BASE_URL}/orders/${id}`, {
+    headers: getAuthHeaders(),
+  });
+  return response;
+}
+
+export async function cancelOrder(id: number): Promise<Response> {
+  const response = await fetch(`${API_BASE_URL}/orders/${id}/cancel`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+  });
+  return response;
+}
+
+// Admin endpoints
+export async function getAdminOrders(status?: string): Promise<Response> {
+  const params = new URLSearchParams();
+  if (status) params.append('status', status);
+
+  const response = await fetch(`${API_BASE_URL}/admin/orders?${params.toString()}`, {
+    headers: getAuthHeaders(),
+  });
+  return response;
+}
+
+export async function getAdminOrder(id: number): Promise<Response> {
+  const response = await fetch(`${API_BASE_URL}/admin/orders/${id}`, {
+    headers: getAuthHeaders(),
+  });
+  return response;
+}
+
+export async function updateOrderStatus(id: number, status: string): Promise<Response> {
+  const response = await fetch(`${API_BASE_URL}/admin/orders/${id}`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      ...getAuthHeaders(),
+    },
+    body: JSON.stringify({ status }),
+  });
+  return response;
+}
+
+export async function getAdminProducts(isActive?: boolean): Promise<Response> {
+  const params = new URLSearchParams();
+  if (isActive !== undefined) params.append('is_active', isActive.toString());
+
+  const response = await fetch(`${API_BASE_URL}/admin/products?${params.toString()}`, {
+    headers: getAuthHeaders(),
+  });
+  return response;
+}
+
+export async function getAdminUsers(): Promise<Response> {
+  const response = await fetch(`${API_BASE_URL}/admin/users`, {
+    headers: getAuthHeaders(),
+  });
+  return response;
+}
+
+export async function setUserAdmin(id: number, isAdmin: boolean): Promise<Response> {
+  const response = await fetch(`${API_BASE_URL}/admin/users/${id}`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      ...getAuthHeaders(),
+    },
+    body: JSON.stringify({ is_admin: isAdmin }),
+  });
+  return response;
+}

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { User } from '@/types';
+import { useCart } from '@/lib/hooks';
 
 interface HeaderProps {
   user: User | null;
@@ -11,6 +12,8 @@ interface HeaderProps {
 export default function Header({ user }: HeaderProps) {
   const pathname = usePathname();
   const currentPath = pathname || '/';
+  const { data: cart } = useCart(user?.id);
+  const cartCount = user ? cart?.total_quantity ?? 0 : 0;
 
   return (
     <header className="bg-[#1F2833] border-b border-[#45A29E]">
@@ -33,15 +36,15 @@ export default function Header({ user }: HeaderProps) {
               <Link href="/shop" className="text-[#C5C6C7] hover:text-[#66FCF1] transition-colors">
                 Магазин
               </Link>
+              {user && (
+                <Link href="/orders" className="text-[#C5C6C7] hover:text-[#66FCF1] transition-colors">
+                  Мої замовлення
+                </Link>
+              )}
               {user?.is_admin && (
-                <>
-                  <Link href="/admin/anime" className="text-[#C5C6C7] hover:text-[#66FCF1] transition-colors">
-                    Адмінка
-                  </Link>
-                  <Link href="/admin/products" className="text-[#C5C6C7] hover:text-[#66FCF1] transition-colors">
-                    Товари
-                  </Link>
-                </>
+                <Link href="/admin/orders" className="text-[#C5C6C7] hover:text-[#66FCF1] transition-colors">
+                  Адмінка
+                </Link>
               )}
             </nav>
           </div>
@@ -56,6 +59,21 @@ export default function Header({ user }: HeaderProps) {
                     Створити аніме
                   </Link>
                 )}
+                <Link
+                  href="/cart"
+                  className="relative p-2 text-[#C5C6C7] hover:text-[#66FCF1] transition-colors"
+                  aria-label="Кошик"
+                  title="Кошик"
+                >
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+                  </svg>
+                  {cartCount > 0 && (
+                    <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-[#66FCF1] text-[#0B0C10] text-xs font-bold flex items-center justify-center">
+                      {cartCount > 99 ? '99+' : cartCount}
+                    </span>
+                  )}
+                </Link>
                 <Link href="/profile" className="text-[#C5C6C7] hover:text-[#66FCF1] transition-colors">
                   Профіль
                 </Link>

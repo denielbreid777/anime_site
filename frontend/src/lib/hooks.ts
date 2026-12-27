@@ -5,7 +5,10 @@ import { getAnimeList, getAnime, createAnime, updateAnime, deleteAnime } from '.
 import { getPostsList, getPost, createPost, createReview, createFanart, updatePost, deletePost } from './api';
 import { getComments, createComment, updateComment, deleteComment } from './api';
 import { getProducts, getProduct, createProduct, updateProduct, deleteProduct } from './api';
-import { User } from '@/types';
+import { getCart, addToCart, updateCartItem, deleteCartItem } from './api';
+import { createOrder, getOrders, getOrder, cancelOrder } from './api';
+import { getAdminOrders, getAdminOrder, updateOrderStatus, getAdminProducts, getAdminUsers, setUserAdmin } from './api';
+import { User, Cart, Order, AdminOrder, Product, OrderStatus } from '@/types';
 
 export function useAnimeList() {
   return useQuery({
@@ -304,6 +307,7 @@ export function useCreateProduct() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['products'] });
+      queryClient.invalidateQueries({ queryKey: ['adminProducts'] });
     },
   });
 }
@@ -321,6 +325,7 @@ export function useUpdateProduct() {
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['products'] });
+      queryClient.invalidateQueries({ queryKey: ['adminProducts'] });
       queryClient.invalidateQueries({ queryKey: ['product', variables.id] });
     },
   });
@@ -339,6 +344,217 @@ export function useDeleteProduct() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['products'] });
+      queryClient.invalidateQueries({ queryKey: ['adminProducts'] });
+    },
+  });
+}
+
+// Помилка з бекенду -> { status, detail }
+export interface ApiError {
+  status: number;
+  detail: string;
+}
+
+async function throwApiError(response: Response, fallback: string): Promise<never> {
+  const errorData = await response.json().catch(() => ({}));
+  const detail = typeof errorData.detail === 'string'
+    ? errorData.detail
+    : Array.isArray(errorData.detail)
+      ? errorData.detail.map((e: { msg: string }) => e.msg).join(', ')
+      : fallback;
+  throw { status: response.status, detail };
+}
+
+function hasToken(): boolean {
+  return typeof window !== 'undefined' && !!localStorage.getItem('access_token');
+}
+
+// Після змін в кошику/замовленнях міняється і склад, тому оновлюємо все разом
+function invalidateShop(queryClient: ReturnType<typeof useQueryClient>) {
+  queryClient.invalidateQueries({ queryKey: ['cart'] });
+  queryClient.invalidateQueries({ queryKey: ['orders'] });
+  queryClient.invalidateQueries({ queryKey: ['order'] });
+  queryClient.invalidateQueries({ queryKey: ['products'] });
+  queryClient.invalidateQueries({ queryKey: ['product'] });
+  queryClient.invalidateQueries({ queryKey: ['adminOrders'] });
+  queryClient.invalidateQueries({ queryKey: ['adminOrder'] });
+  queryClient.invalidateQueries({ queryKey: ['adminProducts'] });
+}
+
+// Cart hooks
+// Кошик прив'язаний до юзера: після логіну/виходу підтягується свій
+export function useCart(userId?: number | null) {
+  return useQuery({
+    queryKey: ['cart', userId ?? null],
+    enabled: !!userId,
+    queryFn: async () => {
+      if (!hasToken()) return null;
+      const response = await getCart();
+      if (response.status === 401) return null;
+      if (!response.ok) await throwApiError(response, 'Failed to fetch cart');
+      return response.json() as Promise<Cart>;
+    },
+    retry: false,
+  });
+}
+
+export function useAddToCart() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (data: { product_id: number; quantity: number }) => {
+      const response = await addToCart(data);
+      if (!response.ok) await throwApiError(response, 'Failed to add to cart');
+      return response.json();
+    },
+    onSuccess: () => invalidateShop(queryClient),
+  });
+}
+
+export function useUpdateCartItem() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ itemId, quantity }: { itemId: number; quantity: number }) => {
+      const response = await updateCartItem(itemId, { quantity });
+      if (!response.ok) await throwApiError(response, 'Failed to update cart');
+      return response.json();
+    },
+    onSuccess: () => invalidateShop(queryClient),
+  });
+}
+
+export function useDeleteCartItem() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (itemId: number) => {
+      const response = await deleteCartItem(itemId);
+      if (!response.ok) await throwApiError(response, 'Failed to remove from cart');
+      return response;
+    },
+    onSuccess: () => invalidateShop(queryClient),
+  });
+}
+
+// Orders hooks
+export function useCreateOrder() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const response = await createOrder();
+      if (!response.ok) await throwApiError(response, 'Failed to create order');
+      return response.json() as Promise<Order>;
+    },
+    onSuccess: () => invalidateShop(queryClient),
+  });
+}
+
+export function useOrders() {
+  return useQuery({
+    queryKey: ['orders'],
+    queryFn: async () => {
+      const response = await getOrders();
+      if (!response.ok) await throwApiError(response, 'Failed to fetch orders');
+      return response.json() as Promise<Order[]>;
+    },
+    retry: false,
+  });
+}
+
+export function useOrder(id: number) {
+  return useQuery({
+    queryKey: ['order', id],
+    queryFn: async () => {
+      const response = await getOrder(id);
+      if (!response.ok) await throwApiError(response, 'Failed to fetch order');
+      return response.json() as Promise<Order>;
+    },
+    retry: false,
+  });
+}
+
+export function useCancelOrder() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: number) => {
+      const response = await cancelOrder(id);
+      if (!response.ok) await throwApiError(response, 'Failed to cancel order');
+      return response.json() as Promise<Order>;
+    },
+    onSuccess: () => invalidateShop(queryClient),
+  });
+}
+
+// Admin hooks
+export function useAdminOrders(status?: OrderStatus) {
+  return useQuery({
+    queryKey: ['adminOrders', status],
+    queryFn: async () => {
+      const response = await getAdminOrders(status);
+      if (!response.ok) await throwApiError(response, 'Failed to fetch orders');
+      return response.json() as Promise<AdminOrder[]>;
+    },
+    retry: false,
+  });
+}
+
+export function useAdminOrder(id: number | null) {
+  return useQuery({
+    queryKey: ['adminOrder', id],
+    queryFn: async () => {
+      const response = await getAdminOrder(id as number);
+      if (!response.ok) await throwApiError(response, 'Failed to fetch order');
+      return response.json() as Promise<AdminOrder>;
+    },
+    enabled: id !== null,
+    retry: false,
+  });
+}
+
+export function useUpdateOrderStatus() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, status }: { id: number; status: OrderStatus }) => {
+      const response = await updateOrderStatus(id, status);
+      if (!response.ok) await throwApiError(response, 'Failed to change status');
+      return response.json() as Promise<AdminOrder>;
+    },
+    onSuccess: () => invalidateShop(queryClient),
+  });
+}
+
+export function useAdminProducts(isActive?: boolean) {
+  return useQuery({
+    queryKey: ['adminProducts', isActive],
+    queryFn: async () => {
+      const response = await getAdminProducts(isActive);
+      if (!response.ok) await throwApiError(response, 'Failed to fetch products');
+      return response.json() as Promise<Product[]>;
+    },
+    retry: false,
+  });
+}
+
+export function useAdminUsers() {
+  return useQuery({
+    queryKey: ['adminUsers'],
+    queryFn: async () => {
+      const response = await getAdminUsers();
+      if (!response.ok) await throwApiError(response, 'Failed to fetch users');
+      return response.json() as Promise<User[]>;
+    },
+    retry: false,
+  });
+}
+
+export function useSetUserAdmin() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, isAdmin }: { id: number; isAdmin: boolean }) => {
+      const response = await setUserAdmin(id, isAdmin);
+      if (!response.ok) await throwApiError(response, 'Failed to change user');
+      return response.json() as Promise<User>;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['adminUsers'] });
     },
   });
 }

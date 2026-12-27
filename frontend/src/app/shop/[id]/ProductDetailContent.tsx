@@ -18,6 +18,8 @@ export default function ProductDetailContent({ productId }: ProductDetailContent
 
   if (isLoading) {
     return (
+      <>
+      <Header user={user || null} />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           <Skeleton className="aspect-[4/5] rounded-2xl" />
@@ -29,11 +31,14 @@ export default function ProductDetailContent({ productId }: ProductDetailContent
           </div>
         </div>
       </div>
+      </>
     );
   }
 
   if (error || !product) {
     return (
+      <>
+      <Header user={user || null} />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="text-center">
           <p className="text-red-400 mb-4">Товар не знайдено</p>
@@ -45,6 +50,7 @@ export default function ProductDetailContent({ productId }: ProductDetailContent
           </Link>
         </div>
       </div>
+      </>
     );
   }
 
@@ -53,6 +59,8 @@ export default function ProductDetailContent({ productId }: ProductDetailContent
   const isLowStock = product.stock > 0 && product.stock < 5;
 
   return (
+    <>
+    <Header user={user || null} />
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         {/* Image */}
@@ -117,7 +125,7 @@ export default function ProductDetailContent({ productId }: ProductDetailContent
           </div>
 
           <div className="mt-8">
-            <AddToCartButton />
+            <AddToCartButton productId={product.id} stock={product.stock} />
           </div>
         </div>
       </div>
@@ -145,5 +153,6 @@ export default function ProductDetailContent({ productId }: ProductDetailContent
         </div>
       </div>
     </div>
+    </>
   );
 }

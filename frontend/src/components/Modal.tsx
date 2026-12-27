@@ -11,6 +11,8 @@ interface ModalProps {
   confirmText?: string;
   cancelText?: string;
   children?: ReactNode;
+  confirmVariant?: 'danger' | 'primary';
+  confirmDisabled?: boolean;
 }
 
 export default function Modal({
@@ -22,6 +24,8 @@ export default function Modal({
   confirmText = 'Підтвердити',
   cancelText = 'Скасувати',
   children,
+  confirmVariant = 'danger',
+  confirmDisabled = false,
 }: ModalProps) {
   if (!isOpen) return null;
 
@@ -41,7 +45,12 @@ export default function Modal({
           {onConfirm && (
             <button
               onClick={onConfirm}
-              className="flex-1 py-3 px-6 rounded-lg bg-red-900 text-red-400 font-semibold hover:bg-red-800 transition-colors"
+              disabled={confirmDisabled}
+              className={`flex-1 py-3 px-6 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+                confirmVariant === 'primary'
+                  ? 'bg-[#66FCF1] text-[#0B0C10] hover:bg-[#45A29E]'
+                  : 'bg-red-900 text-red-400 hover:bg-red-800'
+              }`}
             >
               {confirmText}
             </button>
