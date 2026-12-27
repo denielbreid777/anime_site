@@ -58,7 +58,7 @@ async def get_orders_route(user: User = Depends(get_current_user), db: AsyncSess
     return [make_order_response(order) for order in orders]
 
 
-# Одне моє замовлення (чуже - 404)
+# Одне моє замовленняза чуже буде ошибка
 @router.get("/{order_id}",
             response_model=OrderResponse,
             status_code=status.HTTP_200_OK,
@@ -77,7 +77,7 @@ async def get_order_route(order_id: int, user: User = Depends(get_current_user),
     return make_order_response(order)
 
 
-# Скасувати (тільки pending), товар повертається на склад
+# Скасувати (pending), товар повертається на склад
 @router.post("/{order_id}/cancel",
              response_model=OrderResponse,
              status_code=status.HTTP_200_OK,

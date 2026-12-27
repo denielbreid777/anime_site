@@ -10,7 +10,7 @@ from app.crud import cart as crud
 router = APIRouter(prefix="/cart", tags=["Cart"])
 
 
-# Мій кошик + загальна кількість і сума
+# Мeй кошик + загальна qty і сума
 @router.get("",
             response_model=CartResponse,
             status_code=status.HTTP_200_OK,
@@ -21,7 +21,7 @@ async def get_cart(user: User = Depends(get_current_user), db: AsyncSession = De
     try:
         cart_items = await crud.get_user_cart(user.id, db)
         
-        # Підрахувати загальну кількість і ціну
+        # Підрахувати загалкількість і ціну
         items_with_product = []
         total_quantity = 0
         total_price = 0
@@ -50,7 +50,7 @@ async def get_cart(user: User = Depends(get_current_user), db: AsyncSession = De
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Database error")
 
 
-# Додати товар в кошик (якщо вже є - збільшуємо кількість)
+# Додати товар в кошик (yj но чкщо вже є - збільшуємо кількість)
 @router.post("",
              response_model=CartItemWithProduct,
              status_code=status.HTTP_201_CREATED,
