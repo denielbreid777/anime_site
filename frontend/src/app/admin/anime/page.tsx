@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Header from '@/components/Header';
+import AdminNav from '@/components/AdminNav';
 import { useCurrentUser, useAnimeList, useCreateAnime, useUpdateAnime, useDeleteAnime } from '@/lib/hooks';
 import Modal from '@/components/Modal';
 import Skeleton from '@/components/Skeleton';
@@ -110,6 +111,7 @@ export default function AdminAnimePage() {
       <Header user={user} />
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <AdminNav />
         <div className="flex items-center justify-between mb-8">
           <h1 className="text-3xl font-bold text-[#FFFFFF]">Admin - Anime Management</h1>
           <button

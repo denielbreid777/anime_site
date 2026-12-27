@@ -484,9 +484,10 @@ export function useCancelOrder() {
 }
 
 // Admin hooks
-export function useAdminOrders(status?: OrderStatus) {
+export function useAdminOrders(status?: OrderStatus, enabled = true) {
   return useQuery({
     queryKey: ['adminOrders', status],
+    enabled,
     queryFn: async () => {
       const response = await getAdminOrders(status);
       if (!response.ok) await throwApiError(response, 'Failed to fetch orders');
@@ -521,9 +522,10 @@ export function useUpdateOrderStatus() {
   });
 }
 
-export function useAdminProducts(isActive?: boolean) {
+export function useAdminProducts(isActive?: boolean, enabled = true) {
   return useQuery({
     queryKey: ['adminProducts', isActive],
+    enabled,
     queryFn: async () => {
       const response = await getAdminProducts(isActive);
       if (!response.ok) await throwApiError(response, 'Failed to fetch products');
@@ -533,9 +535,10 @@ export function useAdminProducts(isActive?: boolean) {
   });
 }
 
-export function useAdminUsers() {
+export function useAdminUsers(enabled = true) {
   return useQuery({
     queryKey: ['adminUsers'],
+    enabled,
     queryFn: async () => {
       const response = await getAdminUsers();
       if (!response.ok) await throwApiError(response, 'Failed to fetch users');

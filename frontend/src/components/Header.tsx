@@ -24,7 +24,7 @@ export default function Header({ user }: HeaderProps) {
               <div className="flex items-center justify-center w-10 h-10 rounded-full bg-[#0B0C10]">
                 <span className="text-xl font-bold text-[#66FCF1]">A</span>
               </div>
-              <span className="text-xl font-bold text-[#C5C6C7]">AnimeSocial</span>
+              <span className="hidden sm:inline text-xl font-bold text-[#C5C6C7]">AnimeSocial</span>
             </Link>
             <nav className="hidden md:flex items-center space-x-4">
               <Link href="/anime" className="text-[#C5C6C7] hover:text-[#66FCF1] transition-colors">
@@ -48,14 +48,14 @@ export default function Header({ user }: HeaderProps) {
               )}
             </nav>
           </div>
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center space-x-3 sm:space-x-4">
             {user ? (
               <>
-                <Link href="/posts/new" className="px-4 py-2 rounded-lg bg-[#66FCF1] text-[#0B0C10] font-semibold hover:bg-[#45A29E] transition-colors">
+                <Link href="/posts/new" className="hidden sm:inline-block px-4 py-2 rounded-lg bg-[#66FCF1] text-[#0B0C10] font-semibold hover:bg-[#45A29E] transition-colors">
                   Створити пост
                 </Link>
                 {user?.is_admin && (
-                  <Link href="/admin/anime" className="px-4 py-2 rounded-lg border-2 border-[#66FCF1] text-[#66FCF1] font-semibold hover:bg-[#66FCF1] hover:text-[#0B0C10] transition-colors">
+                  <Link href="/admin/anime" className="hidden lg:inline-block px-4 py-2 rounded-lg border-2 border-[#66FCF1] text-[#66FCF1] font-semibold hover:bg-[#66FCF1] hover:text-[#0B0C10] transition-colors">
                     Створити аніме
                   </Link>
                 )}
@@ -90,6 +90,20 @@ export default function Header({ user }: HeaderProps) {
             )}
           </div>
         </div>
+        <nav className="md:hidden flex gap-4 overflow-x-auto pb-3 -mt-1 text-sm whitespace-nowrap">
+          <Link href="/anime" className="text-[#C5C6C7] hover:text-[#66FCF1] transition-colors">Anime</Link>
+          <Link href="/posts" className="text-[#C5C6C7] hover:text-[#66FCF1] transition-colors">Posts</Link>
+          <Link href="/shop" className="text-[#C5C6C7] hover:text-[#66FCF1] transition-colors">Магазин</Link>
+          {user && (
+            <>
+              <Link href="/orders" className="text-[#C5C6C7] hover:text-[#66FCF1] transition-colors">Мої замовлення</Link>
+              <Link href="/posts/new" className="text-[#66FCF1] hover:text-[#45A29E] transition-colors">+ Пост</Link>
+            </>
+          )}
+          {user?.is_admin && (
+            <Link href="/admin/orders" className="text-[#C5C6C7] hover:text-[#66FCF1] transition-colors">Адмінка</Link>
+          )}
+        </nav>
       </div>
     </header>
   );

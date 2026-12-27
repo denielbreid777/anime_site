@@ -6,13 +6,20 @@ import Header from '@/components/Header';
 import Modal from '@/components/Modal';
 import Toast from '@/components/Toast';
 import Skeleton from '@/components/Skeleton';
-import { useCurrentUser, useProducts, useAnimeList, useCreateProduct, useUpdateProduct, useDeleteProduct } from '@/lib/hooks';
+import AdminNav from '@/components/AdminNav';
+import SimpleBadge from '@/components/SimpleBadge';
+import { useCurrentUser, useAdminProducts, useAnimeList, useCreateProduct, useUpdateProduct, useDeleteProduct } from '@/lib/hooks';
 import { Product, ProductCategory } from '@/types';
 
 export default function AdminProductsPage() {
   const router = useRouter();
   const { data: user } = useCurrentUser() as any;
-  const { data: products, isLoading, error } = useProducts();
+  // Адмін бачить і сховані товари
+  const [activeFilter, setActiveFilter] = useState<'all' | 'active' | 'hidden'>('all');
+  const { data: products, isLoading, error } = useAdminProducts(
+    activeFilter === 'all' ? undefined : activeFilter === 'active',
+    !!user?.is_admin
+  );
   const { data: animeList } = useAnimeList();
   const createProduct = useCreateProduct();
   const updateProduct = useUpdateProduct();
@@ -115,6 +122,19 @@ export default function AdminProductsPage() {
     }
   };
 
+  const handleRestore = async (product: Product) => {
+    try {
+      await updateProduct.mutateAsync({ id: product.id, data: { is_active: true } });
+      setToast({ message: `«${product.name}» знову в магазині`, type: 'success' });
+    } catch (err: any) {
+      if (err?.status === 401) {
+        router.push('/login');
+      } else {
+        setToast({ message: err?.detail || 'Не вдалося повернути товар', type: 'error' });
+      }
+    }
+  };
+
   const openEditModal = (product: Product) => {
     setEditingProduct(product);
     setFormData({
@@ -140,6 +160,7 @@ export default function AdminProductsPage() {
       <Header user={user || null} />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <AdminNav />
         <div className="flex items-center justify-between mb-8">
           <h1 className="text-3xl font-bold text-[#FFFFFF]">Товари</h1>
           <button
@@ -151,6 +172,27 @@ export default function AdminProductsPage() {
           >
             Додати товар
           </button>
+        </div>
+
+        {/* Фільтр: усі / активні / сховані */}
+        <div className="flex gap-2 mb-6">
+          {([
+            ['all', 'Усі'],
+            ['active', 'Активні'],
+            ['hidden', 'Сховані'],
+          ] as const).map(([value, label]) => (
+            <button
+              key={value}
+              onClick={() => setActiveFilter(value)}
+              className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${
+                activeFilter === value
+                  ? 'bg-[#66FCF1] text-[#0B0C10]'
+                  : 'bg-[#1F2833] text-[#C5C6C7] hover:bg-[#45A29E] hover:text-[#0B0C10]'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
         </div>
 
         {isLoading ? (
@@ -170,7 +212,7 @@ export default function AdminProductsPage() {
             </button>
           </div>
         ) : (
-          <div className="bg-[#1F2833] rounded-2xl overflow-hidden shadow-2xl">
+          <div className="bg-[#1F2833] rounded-2xl overflow-x-auto shadow-2xl">
             <table className="w-full">
               <thead className="bg-[#0B0C10]">
                 <tr>
@@ -185,7 +227,7 @@ export default function AdminProductsPage() {
               </thead>
               <tbody>
                 {products?.map((product: any) => (
-                  <tr key={product.id} className="border-t border-[#45A29E]">
+                  <tr key={product.id} className={`border-t border-[#45A29E] ${product.is_active ? '' : 'opacity-50'}`}>
                     <td className="px-6 py-4 text-[#C5C6C7]">{product.id}</td>
                     <td className="px-6 py-4 text-[#C5C6C7]">{product.name}</td>
                     <td className="px-6 py-4 text-[#C5C6C7]">
@@ -196,7 +238,7 @@ export default function AdminProductsPage() {
                     </td>
                     <td className="px-6 py-4 text-[#C5C6C7]">{product.stock}</td>
                     <td className="px-6 py-4 text-[#C5C6C7]">
-                      {product.is_active ? 'Так' : 'Ні'}
+                      {product.is_active ? 'Так' : <SimpleBadge text="Сховано" color="#f59e0b" />}
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex gap-2">
@@ -206,15 +248,25 @@ export default function AdminProductsPage() {
                         >
                           Редагувати
                         </button>
-                        <button
-                          onClick={() => {
-                            setDeletingProductId(product.id);
-                            setShowDeleteModal(true);
-                          }}
-                          className="px-3 py-1 rounded bg-red-500 text-white text-sm font-semibold hover:bg-red-600 transition-colors"
-                        >
-                          Сховати
-                        </button>
+                        {product.is_active ? (
+                          <button
+                            onClick={() => {
+                              setDeletingProductId(product.id);
+                              setShowDeleteModal(true);
+                            }}
+                            className="px-3 py-1 rounded bg-red-500 text-white text-sm font-semibold hover:bg-red-600 transition-colors"
+                          >
+                            Сховати
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => handleRestore(product)}
+                            disabled={updateProduct.isPending}
+                            className="px-3 py-1 rounded bg-[#45A29E] text-[#0B0C10] text-sm font-semibold hover:bg-[#66FCF1] transition-colors disabled:opacity-50"
+                          >
+                            Повернути
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -415,7 +467,7 @@ export default function AdminProductsPage() {
         }}
         onConfirm={handleDelete}
         title="Сховати товар"
-        message="Ви впевнені, що хочете сховати цей товар? Цю дію не можна скасувати."
+        message="Товар зникне з магазину, але залишиться в старих замовленнях. Повернути його можна у фільтрі «Сховані»."
         confirmText="Сховати"
         cancelText="Скасувати"
       />
